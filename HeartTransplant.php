@@ -23,6 +23,33 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
 
     use emLoggerTrait;
 
+    /**
+     * The src/ pages are listed in no-auth-pages so clinicians can reach them through WebAuth. Without a REDCap login
+     * (NOAUTH) require a WebAuth user who is a user of this project. With a REDCap login the framework has already
+     * applied project access and the link check.
+     */
+    public function requireStaffAccess()
+    {
+        if (!defined('NOAUTH')) {
+            return;
+        }
+        $sunet = isset($_SERVER['WEBAUTH_USER']) ? strtolower(trim((string) $_SERVER['WEBAUTH_USER'])) : '';
+        $users = array_map('strtolower', (array) \REDCap::getUsers());
+        if ($sunet === '' || !in_array($sunet, $users, true)) {
+            http_response_code(403);
+            exit('Not authorized. Please sign in with an account that has access to this project.');
+        }
+    }
+
+    /**
+     * Values placed inside REDCap filter logic: keep only characters MRNs and dates use, so a quote cannot
+     * break out of the string literal.
+     */
+    public static function logicValue($value)
+    {
+        return preg_replace('/[^A-Za-z0-9 _.:\/-]/', '', (string) $value);
+    }
+
     function editDeathData($coded, $text, $date) {
 
         //check that the MRN and DOT finds a match
@@ -57,9 +84,9 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         $stanford_mrn = $textArray['stanford_mrn'];
         $dot = $dateArray['dot'];
 
-        $filter = "[stanford_mrn] = '{$stanford_mrn}'";
+        $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
         if (isset($dot)) {
-            $filter .= " AND [dot] = '{$dot}'";
+            $filter .= " AND [dot] = '" . self::logicValue($dot) . "'";
         }
 
         $params = array(
@@ -181,9 +208,9 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         }
         $dot = $dateArray['dot'];          //todo: check that it's date. should be handled by cal widget
 
-        $filter = "[stanford_mrn] = '{$stanford_mrn}'";
+        $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
         if (isset($dot)) {
-            $filter .= " AND [dot] = '{$dot}'";
+            $filter .= " AND [dot] = '" . self::logicValue($dot) . "'";
         }
 
         $params = array(
@@ -262,7 +289,7 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         }
 
         //ideally would like to include last name in the filter, but since can't ignore cap in redcap filter, search after
-        $filter = "[stanford_mrn] = '{$stanford_mrn}'";
+        $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
 
         $params = array(
             'return_format'    => 'json',
@@ -581,7 +608,7 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
             return $status;
         }
 
-        $filter = "[stanford_mrn] = '{$stanford_mrn}'";
+        $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
 
                 $params = array(
                     'return_format'    => 'json',
