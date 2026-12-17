@@ -22,3 +22,20 @@ URL anyone could use them, and the MRN search pasted input into REDCap filter lo
 | WebAuth user who is not on the project | works | 403 |
 
 The WebAuth cases were run in-process with `WEBAUTH_USER` set, because WebAuth isn't available locally.
+
+## Second commit: Copilot follow-up (reject, don't strip)
+
+Stripping characters could turn an invalid MRN into another patient's: `9000#0001` became `90000001`, matched that
+patient, and `editDeathData()` would then write death data to the wrong record. Now an MRN or date containing a
+character outside the allowlist is **rejected** with the usual "Please check your entry!" message
+(`unsafeLogicInput()`, called in `editDeathData`, `saveNewEntry` and `determineDateOfTransplant`). `logicValue()` no
+longer rewrites anything, and it throws if an unchecked value ever reaches it.
+
+| MRN (the fake record has 90000001) | Commit 1 | Now |
+|---|---|---|
+| `90000001` | match | match |
+| `9000#0001`, `9000'0001` | **matched 90000001** (lookup and death-data edit) | refused |
+| `9000-0001` (allowed characters, no such MRN) | not found | not found |
+
+(Tested in-process on local REDCap 17.6.7, project 387, fake record. The staff gate still denies a WebAuth user who is
+not on the project.)

@@ -41,13 +41,37 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         }
     }
 
+    const LOGIC_SAFE_PATTERN = '/^[A-Za-z0-9 _.:\/-]*$/';
+
     /**
-     * Values placed inside REDCap filter logic: keep only characters MRNs and dates use, so a quote cannot
-     * break out of the string literal.
+     * Error status when an MRN or date contains a character MRNs and dates never use (a quote could break out of
+     * the filter-logic string). Rejecting, not stripping: stripping could turn an invalid MRN into another
+     * patient's. Returns null when every value is safe.
+     */
+    public static function unsafeLogicInput(array $values)
+    {
+        foreach ($values as $value) {
+            if ($value !== null && !preg_match(self::LOGIC_SAFE_PATTERN, (string) $value)) {
+                return array(
+                    'status' => false,
+                    'msg'    => "Please check your entry! The MRN and date may only contain letters, numbers, spaces and . : / - _"
+                );
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A value placed inside REDCap filter logic. Callers check unsafeLogicInput() first; anything else is refused
+     * here rather than rewritten.
      */
     public static function logicValue($value)
     {
-        return preg_replace('/[^A-Za-z0-9 _.:\/-]/', '', (string) $value);
+        $value = (string) $value;
+        if (!preg_match(self::LOGIC_SAFE_PATTERN, $value)) {
+            throw new \InvalidArgumentException('Unsafe value for filter logic');
+        }
+        return $value;
     }
 
     function editDeathData($coded, $text, $date) {
@@ -83,6 +107,10 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
 
         $stanford_mrn = $textArray['stanford_mrn'];
         $dot = $dateArray['dot'];
+
+        if ($unsafe = self::unsafeLogicInput([$stanford_mrn, $dot])) {
+            return $unsafe;
+        }
 
         $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
         if (isset($dot)) {
@@ -208,6 +236,10 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         }
         $dot = $dateArray['dot'];          //todo: check that it's date. should be handled by cal widget
 
+        if ($unsafe = self::unsafeLogicInput([$stanford_mrn, $dot])) {
+            return $unsafe;
+        }
+
         $filter = "[stanford_mrn] = '" . self::logicValue($stanford_mrn) . "'";
         if (isset($dot)) {
             $filter .= " AND [dot] = '" . self::logicValue($dot) . "'";
@@ -286,6 +318,10 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
                 'msg'    => "Please check your entry! The last name was not entered."
             );
             return $status;
+        }
+
+        if ($unsafe = self::unsafeLogicInput([$stanford_mrn])) {
+            return $unsafe;
         }
 
         //ideally would like to include last name in the filter, but since can't ignore cap in redcap filter, search after
