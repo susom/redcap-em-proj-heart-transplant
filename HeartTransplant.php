@@ -41,6 +41,23 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         }
     }
 
+    /**
+     * A date from the entry forms: the date pickers send yyyy-mm-dd (yyyy-mm for month fields); a typed m/d/yyyy
+     * (m/yyyy) is accepted too. Anything else, including relative expressions such as "+1 day", returns null.
+     */
+    public static function strictDate($value, $out = 'Y-m-d')
+    {
+        $value   = trim((string) $value);
+        $formats = ($out === 'Y-m') ? array('Y-m', 'm/Y', 'n/Y') : array('Y-m-d', 'm/d/Y', 'n/j/Y');
+        foreach ($formats as $format) {
+            $d = \DateTime::createFromFormat('!' . $format, $value);
+            if ($d !== false && $d->format($format) === $value) {
+                return $d->format($out);
+            }
+        }
+        return null;
+    }
+
     const LOGIC_SAFE_PATTERN = '/^[A-Za-z0-9 _.:\/-]*$/';
 
     /**
@@ -95,8 +112,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
             //$this->emDebug($field_value, isset($field_value), empty($field_value)); exit;
 
             if (!empty($field_value)) {
-                $date = new \DateTime($field_value);
-                $date_str = $date->format('Y-m-d');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m-d');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01-31.");
+                }
 
                 $dateArray[$field_name] = $date_str;
             }
@@ -215,8 +236,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         foreach ($date as $field_name => $field_value) {
 
             if (!empty($field_value)) {
-                $date_cand = new \DateTime($field_value);
-                $date_str = $date_cand->format('Y-m-d');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m-d');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01-31.");
+                }
 
                 $dateArray[$field_name] = $date_str;
             }
@@ -584,8 +609,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
                 }
 
 
-                $date_cand = new \DateTime($field_value);
-                $date_str = $date_cand->format('Y-m-d');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m-d');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01-31.");
+                }
 
 
                 $dateArray[$field_name] = $date_str;
@@ -596,8 +625,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         foreach ($date_month as $field_name => $field_value) {
 
             if (!empty($field_value)) {
-                $date_cand = new \DateTime($field_value);
-                $date_str = $date_cand->format('Y-m');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01.");
+                }
 
                 $dateArray[$field_name] = $date_str;
             }
@@ -802,8 +835,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
                 }
 
 
-                $date_cand = new \DateTime($field_value);
-                $date_str = $date_cand->format('Y-m-d');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m-d');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01-31.");
+                }
 
 
                 $dateArray[$field_name.$annual_year] = $date_str;
@@ -814,8 +851,12 @@ class HeartTransplant extends \ExternalModules\AbstractExternalModule {
         foreach ($date_month as $field_name => $field_value) {
 
             if (!empty($field_value)) {
-                $date_cand = new \DateTime($field_value);
-                $date_str = $date_cand->format('Y-m');
+                // Strict parse: only the formats the date pickers send (or a typed m/d/yyyy). new DateTime() also accepted
+                // relative expressions ("+1 day", "tomorrow") and silently rewrote them.
+                $date_str = self::strictDate($field_value, 'Y-m');
+                if ($date_str === null) {
+                    return array('status' => false, 'msg' => "Please check your entry! Dates must look like 2024-01.");
+                }
 
                 $dateArray[$field_name.$annual_year] = $date_str;
             }

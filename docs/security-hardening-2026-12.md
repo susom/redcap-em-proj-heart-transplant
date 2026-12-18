@@ -39,3 +39,18 @@ longer rewrites anything, and it throws if an unchecked value ever reaches it.
 
 (Tested in-process on local REDCap 17.6.7, project 387, fake record. The staff gate still denies a WebAuth user who is
 not on the project.)
+
+## Third commit: strict date parsing (Copilot)
+
+Dates were parsed with `new DateTime($value)` before the allowlist check. `DateTime` also accepts relative
+expressions and silently rewrites them: `2019-12-31 +1 day` became `2020-01-01`, which selected the 2020-01-01
+transplant and hid the forbidden `+`. Overflow dates such as `2020-02-30` became 2020-03-01. All six date fields now
+go through `strictDate()`, which accepts only what the date pickers send (`yyyy-mm-dd`, or `yyyy-mm` for month
+fields) or a typed `m/d/yyyy` (`m/yyyy`). Anything else is refused with "Please check your entry! Dates must look
+like 2024-01-31."
+
+| DOT (fake record: MRN 90000001, DOT 2020-01-01) | Commit 2 | Now |
+|---|---|---|
+| `2020-01-01`, `01/01/2020` | match | match |
+| `2019-12-31 +1 day`, `2020-01-01T00:00:00` | **match** | refused |
+| `tomorrow`, `2020-02-30` | not found (rewritten to another date) | refused |
