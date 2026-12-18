@@ -4,6 +4,7 @@ namespace Stanford\HeartTransplant;
 /*** @var \Stanford\HeartTransplant\HeartTransplant $module */
 
 //$user = USERID;
+$module->requireStaffAccess();
 $sunet_id = $_SERVER['WEBAUTH_USER'];
 $module->emDebug("Starting Heart Transplant : Edit Death Data by ". $sunet_id);
 

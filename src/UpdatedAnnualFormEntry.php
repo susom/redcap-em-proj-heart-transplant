@@ -8,6 +8,7 @@ namespace Stanford\HeartTransplant;
 
 //$user = $module->getUser()->getUserName(); //USERID
 
+$module->requireStaffAccess();
 $sunet_id = $_SERVER['WEBAUTH_USER'];
 
 //$module->emDebug("Starting Heart Transplant : Annual Form Entry by user: " . $user . " / sunet_id:  " . $sunet_id);
